@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TU Startup Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">TU Startup Portfolio Dashboard</h1>
+            <p class="text-gray-600 mt-1">สรุปข้อมูลภาพรวมโครงการและงบประมาณบ่มเพาะวิสาหกิจ</p>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="text-sm font-medium text-gray-500">สตาร์ทอัพทั้งหมด</div>
+                <div id="stat-total" class="text-3xl font-bold text-indigo-600 mt-2">-</div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="text-sm font-medium text-gray-500">รวมทุนสนับสนุนทั้งหมด</div>
+                <div id="stat-funding" class="text-3xl font-bold text-emerald-600 mt-2">-</div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="text-sm font-medium text-gray-500">กำลังบ่มเพาะ</div>
+                <div id="stat-incubating" class="text-3xl font-bold text-amber-600 mt-2">-</div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="text-sm font-medium text-gray-500">บ่มเพาะสำเร็จแล้ว</div>
+                <div id="stat-success" class="text-3xl font-bold text-blue-600 mt-2">-</div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-900">รายชื่อ Startup ทั้งหมด</h2>
+                <span class="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full">อัปเดตจาก startup-portfolio.csv</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                            <th class="px-6 py-3">Startup</th>
+                            <th class="px-6 py-3">Industry</th>
+                            <th class="px-6 py-3">Founder</th>
+                            <th class="px-6 py-3">Year</th>
+                            <th class="px-6 py-3">Stage</th>
+                            <th class="px-6 py-3">Status</th>
+                            <th class="px-6 py-3">Funding (THB)</th>
+                            <th class="px-6 py-3">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-gray-100 text-sm">
+                        <tr>
+                            <td colspan="8" class="px-6 py-4 text-center text-gray-400">กำลังโหลดข้อมูล...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Papa.parse('startup-portfolio.csv', {
+            download: true,
+            header: true,
+            complete: function(results) {
+                const data = results.data.filter(row => row.Startup); // กรองแถวว่าง
+                let totalFunding = 0;
+                let incubatingCount = 0;
+                let successCount = 0;
+                
+                const tableBody = document.getElementById('table-body');
+                tableBody.innerHTML = '';
+
+                data.forEach(row => {
+                    const funding = parseFloat(row.Funding_THB) || 0;
+                    totalFunding += funding;
+                    if(row.Status === 'กำลังบ่มเพาะ') incubatingCount++;
+                    if(row.Status === 'สำเร็จ') successCount++;
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-gray-50 transition-colors';
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 font-semibold text-gray-900">${row.Startup}</td>
+                        <td class="px-6 py-4">${row.Industry}</td>
+                        <td class="px-6 py-4 text-gray-600">${row.Founder}</td>
+                        <td class="px-6 py-4 text-gray-500">${row.Year}</td>
+                        <td class="px-6 py-4"><span class="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-md text-xs">${row.Stage}</span></td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-medium ${row.Status === 'สำเร็จ' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">
+                                ${row.Status}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 font-mono">${funding.toLocaleString()} ฿</td>
+                        <td class="px-6 py-4 text-gray-500">${row.Funding_Source}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+
+                document.getElementById('stat-total').innerText = data.length + ' โครงการ';
+                document.getElementById('stat-funding').innerText = totalFunding.toLocaleString() + ' ฿';
+                document.getElementById('stat-incubating').innerText = incubatingCount + ' รายการ';
+                document.getElementById('stat-success').innerText = successCount + ' รายการ';
+            }
+        });
+    </script>
+</body>
+</html>
